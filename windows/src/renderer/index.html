@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Sound Sync · Iris</title><link rel="stylesheet" href="styles.css"></head>
+<body><div id="snd-wave"><main class="unit night" id="app">
+<header class="row head" id="header"></header>
+<section class="hero">
+<div class="row"><div><div id="status" class="state"></div><h2 id="room"></h2></div><div id="top"></div></div>
+<div id="wave" class="wave" aria-hidden="true"><canvas></canvas></div>
+<div id="actions" class="row actions"></div></section>
+<section class="cols"><div class="pane" id="left"></div><div class="pane" id="right"></div></section>
+<div id="bottom" style="padding-inline:18px"></div>
+<footer class="row foot"><span id="network"></span><div id="palette" class="grp"></div></footer>
+<dialog id="dialog"></dialog><div id="notice" class="notice" role="status" hidden></div>
+</main></div><script src="lucide.min.js"></script><script src="app.js"></script></body></html>

@@ -1,0 +1,8 @@
+* -text
+*.exe binary
+*.apk binary
+*.jar binary
+*.png binary
+android/gradlew text eol=lf
+android/gradlew.bat text eol=crlf
+build-windows.cmd text eol=crlf

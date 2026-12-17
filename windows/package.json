@@ -1,0 +1,56 @@
+{
+  "name": "sound-sync",
+  "version": "2.0.3",
+  "description": "Sound Sync Iris - Multi-device audio streaming",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win portable"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "opusscript": "0.1.1",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.soundsync.iris.desktop",
+    "productName": "Sound Sync Iris",
+    "directories": {
+      "output": "dist-iris-203"
+    },
+    "files": [
+      "src/**/*",
+      "web-player/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "native",
+        "to": "bin",
+        "filter": ["cloudflared.exe","cloudflared-LICENSE.txt","quick-tunnel.yml"]
+      },
+      {
+        "from": "native/wasapi_engine.exe",
+        "to": "native/wasapi_engine.exe"
+      }
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "icon": "assets/iris.png",
+      "signAndEditExecutable": false,
+      "artifactName": "SoundSync-Iris-Windows-v${version}.exe"
+    },
+    "portable": {
+      "artifactName": "SoundSync-Iris-Windows-v${version}.exe",
+      "unpackDirName": true
+    }
+  }
+}

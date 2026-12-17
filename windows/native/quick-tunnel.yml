@@ -1,0 +1,2 @@
+# Explicit empty configuration keeps Iris separate from user-managed named tunnels.
+{}
