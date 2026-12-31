@@ -28,5 +28,5 @@ work/check.txt
 work/jvm/
 *.apk
 *.exe
-!/SoundSync-Iris-Android-v2.0.3.apk
-!/SoundSync-Iris-Windows-v2.0.3.exe
+!/SoundSync-Iris-Android-v2.0.4.apk
+!/SoundSync-Iris-Windows-v2.0.4.exe

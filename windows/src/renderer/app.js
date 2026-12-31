@@ -3,28 +3,61 @@
 const $=id=>document.getElementById(id),root=$('snd-wave'),unit=$('app')
 const api=window.soundSync, android=!!window.IrisBridge, web=!!window.browserAudio
 const phone=android||web
-const release=api?.version||'2.0.3'
+const release=api?.version||'2.0.4'
 const tones={'Gold & violet':'#49266e','Aubergine':'#412047','Iris':'#6040a7','Ink blue':'#233e62'}
 const lightInks={'Gold & violet':'#bf9af2','Aubergine':'#dfa5cd','Iris':'#b2a5ff','Ink blue':'#a6c3eb'}
 const settings={tone:'Iris',dark:true,adaptive:true,direct:false,voiceProcessing:true,roomName:android?'Phone audio':'Studio PC',deviceName:android?'Android':web?'Browser':'Windows',qualityId:'auto',sourceMode:android?'internal':'loopback',volume:1,systemGain:1,micGain:1,targetBufferMs:20,syncOffsetMs:0,approval:false,background:android,playClientAudioOnPc:true,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches}
 try{Object.assign(settings,JSON.parse(localStorage.iris2||'{}'))}catch{}
 const routes={standard:android?'Serveo':'Cloudflare · Serveo backup',lhr:'localhost.run'}
 if(!Object.hasOwn(routes,settings.route))settings.route='standard'
-const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('')
+const random=(length=12)=>Array.from(crypto.getRandomValues(new Uint8Array(length)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('')
 settings.identity ||=random()+random()
 const icons=()=>window.lucide?.createIcons({attrs:{width:17,height:17}})
 const icon=n=>'<i aria-hidden="true" data-lucide="'+n+'"></i>'
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
 const btn=(id,name,label,cls='tool')=>'<button id="'+id+'" class="'+cls+'" aria-label="'+esc(label||name)+'">'+(name?icon(name):'')+esc(label)+'</button>'
 const opts=(map,val)=>Object.entries(map).map(([v,n])=>'<option value="'+esc(v)+'" '+(val===v?'selected':'')+'>'+esc(n)+'</option>').join('')
-const field=(id,label,val,type='text')=>'<label class="field"><span>'+esc(label)+'</span><input id="'+id+'" autocomplete="off" type="'+type+'" value="'+esc(val)+'"></label>'
-const choice=(id,label,map)=>'<label class="field"><span>'+esc(label)+'</span><select id="'+id+'">'+opts(map,settings[id])+'</select></label>'
-const line=(ic,label,control)=>'<div class="row line"><span class="grp">'+icon(ic)+esc(label)+'</span>'+control+'</div>'
-const toggle=(id,ic,label,val=settings[id])=>line(ic,label,'<input id="'+id+'" aria-label="'+esc(label)+'" type="checkbox" '+(val?'checked':'')+'>')
-const range=(id,ic,label,value,min,max,u='%')=>'<label class="line"><span class="row"><span class="grp">'+icon(ic)+esc(label)+'</span><output>'+value+u+'</output></span><input aria-label="'+label+'" id="'+id+'" type="range" min="'+min+'" max="'+max+'" value="'+value+'" data-unit="'+u+'"></label>'
+const hints={
+ volume:'Changes how loud the room sounds on this device.',
+ targetBufferMs:'Holds a little audio in reserve. Raise it if sound cuts out, or lower it for less delay.',
+ syncOffsetMs:'Move left to play earlier or right to play later.',
+ muted:'Silences this device while you stay connected.',
+ mic:'The host can share your voice with the room.',
+ qualityId:'Higher quality uses more data.',
+ sourceMode:'Choose the sound your listeners hear.',
+ systemGain:'Adjusts the device audio sent to listeners.',
+ micGain:'Adjusts how loud your voice sounds to listeners.',
+ masterMute:'Silences the stream for everyone without ending the room.',
+ security:'Share the PIN separately from the room link.',
+ tunnel:'Lets people join from outside your Wi-Fi network.',
+ route:'Choose the service that connects remote listeners.',
+ latency:'Sets the starting size of the jitter buffer.',
+ adaptive:'Adds extra buffer time when the connection is uneven.',
+ motion:'Makes the wave move with the audio.',
+ approval:'Ask before admitting new listeners who have the PIN.',
+ deviceName:'The name the host sees when you join.',
+ background:android?'Keeps audio running when you switch apps.':'Keeps Sound Sync running when you close its window.',
+ voiceProcessing:'Reduces background noise and speaker echo in your voice.',
+ direct:'For new sessions. Shares IP addresses with peers and STUN services when connecting to a supported Windows host.',
+ playClientAudioOnPc:'Plays incoming voices through the return audio output.',
+ relayClientAudioToRoom:'Shares incoming voices with other listeners.',
+ playbackDeviceId:'Choose where to hear the room.',
+ renderDeviceId:'Choose the playback device to broadcast.',
+ captureDeviceId:'Choose the microphone used for your voice.',
+ hostPlayback:'Choose where to hear listener microphones.'
+}
+const help=id=>id.startsWith('vol-')?'Adjusts playback for this listener only.':id.startsWith('delay-')?'Move left for earlier playback or right for later playback on this device.':hints[id]
+const desc=id=>help(id)?' aria-describedby="help-'+id+'"':''
+const hint=id=>help(id)?'<small class="help" id="help-'+id+'">'+esc(help(id))+'</small>':''
+const field=(id,label,val,type='text')=>'<div class="field"><label for="'+id+'">'+esc(label)+'</label><input id="'+id+'" autocomplete="off" autocapitalize="off" spellcheck="false" type="'+type+'" value="'+esc(val)+'"'+desc(id)+'>'+hint(id)+'</div>'
+const selectField=(id,label,control)=>'<div class="field"><label for="'+id+'">'+esc(label)+'</label>'+control+hint(id)+'</div>'
+const choice=(id,label,map)=>selectField(id,label,'<select id="'+id+'"'+desc(id)+'>'+opts(map,settings[id])+'</select>')
+const line=(ic,label,control,id='')=>'<div class="line"><div class="row"><span class="grp">'+icon(ic)+esc(label)+'</span>'+control+'</div>'+hint(id)+'</div>'
+const toggle=(id,ic,label,val=settings[id])=>'<label class="line switch"><span class="row"><span class="grp">'+icon(ic)+esc(label)+'</span><input id="'+id+'" aria-label="'+esc(label)+'"'+desc(id)+' type="checkbox" '+(val?'checked':'')+'></span>'+hint(id)+'</label>'
+const range=(id,ic,label,value,min,max,u='%')=>'<div class="line slider"><div class="row"><label for="'+id+'" class="grp">'+icon(ic)+esc(label)+'</label><output for="'+id+'">'+value+u+'</output></div><input id="'+id+'"'+desc(id)+' type="range" min="'+min+'" max="'+max+'" value="'+value+'" data-unit="'+u+'">'+hint(id)+'</div>'
 const volumes=(id,name)=>range(id,'volume-2',name,Math.round(settings[id]*100),0,150)
 const controls=()=>range('syncOffsetMs','sliders-horizontal','Sync offset',settings.syncOffsetMs,-300,300,' ms')+range('targetBufferMs','activity','Jitter buffer',settings.targetBufferMs,5,200,' ms')
-let host={clients:[]},client={},devices={},discovered=[],tunnel={},tab=!phone,prev='',pin=random(),entered='',level=0,noticeTimer,lastMeter=0,activeSince=0
+let host={clients:[]},client={},devices={},discovered=[],tunnel={},tab=!phone,prev='',pin=random(8),entered='',level=0,noticeTimer,lastMeter=0,activeSince=0
 const formats={auto:'Automatic',pcm_48k_stereo:'Lossless · PCM 48 kHz',opus:'High · Opus 48 kHz',adpcm_48k_stereo:'Balanced · ADPCM 48 kHz',adpcm_24k_stereo:'Data saver · 24 kHz',adpcm_24k_mono:'Voice · 24 kHz mono'}
 const sources=android?{internal:'Internal audio',mic:'Microphone'}:{loopback:'System audio',mic:'Microphone',both:'System + mic'}
 const presets={custom:'Custom',5:'Ultra low · 5 ms',10:'Low · 10 ms',20:'Balanced · 20 ms',50:'Stable · 50 ms',90:'Internet · 90 ms'}
@@ -32,7 +65,7 @@ const theme=()=>{
  root.style.setProperty('--base',tones[settings.tone]);root.style.setProperty('--lilac',lightInks[settings.tone])
  unit.classList.toggle('night',!!settings.dark)
  $('theme').innerHTML=icon(settings.dark?'sun':'moon')+(settings.dark?'Light':'Dark')
- $('palette').innerHTML='<span class="choice">'+esc(settings.tone)+'</span><div class="swatch">'+Object.entries(tones).map(([n,c])=>'<button aria-pressed="'+(n===settings.tone)+'" data-tone="'+n+'" style="--tone:'+c+'" aria-label="'+n+'"></button>').join('')+'</div>'
+ if($('palette'))$('palette').innerHTML='<span class="choice">'+esc(settings.tone)+'</span><div class="swatch">'+Object.entries(tones).map(([n,c])=>'<button aria-pressed="'+(n===settings.tone)+'" data-tone="'+n+'" style="--tone:'+c+'" aria-label="'+n+'"></button>').join('')+'</div>'
  icons()
 }
 function save(){try{localStorage.iris2=JSON.stringify(settings)}catch{}}
@@ -86,6 +119,7 @@ window.irisUpdate=update
 function fillRange(r){
  r.style.setProperty('--v',100*(+r.value-r.min)/(r.max-r.min)+'%')
  r.parentElement.querySelector('output').textContent=r.value+r.dataset.unit
+ r.setAttribute('aria-valuetext',r.value+r.dataset.unit)
 }
 function list(){
  const el=$('list')
@@ -112,32 +146,34 @@ function paint(){
  $('hostTab').dataset.active=!!host.running;$('joinTab').dataset.active=!!client.connected}
  $('status').textContent=tab?(live?'Live':'Ready to broadcast'):live?'Connected':client.connecting?'Connecting':'Listen'
  $('room').textContent=tab?(host.running?host.roomName:settings.roomName):live?client.roomName:client.connecting?'Joining room…':'Join a room'
- $('top').innerHTML=tab&&live&&!phone?btn('share','qr-code','Share room','primary'):''
+ unit.dataset.screen=tab?'broadcast':live?'playback':'join'
+ $('top').innerHTML=tab&&live?btn('share','qr-code','Share room','primary'):''
  const stop=btn('stop','',tab?'Stop broadcast':client.connecting?'Cancel':'Disconnect','end')
  const start=btn('start','radio','Start broadcast','primary')
- const src='<select aria-label="Source" id="sourceMode" '+(live&&android?'disabled':'')+'>'+opts(sources,settings.sourceMode)+'</select>'
+ const src=selectField('sourceMode','Audio source','<select id="sourceMode"'+desc('sourceMode')+(live&&android?' disabled':'')+'>'+opts(sources,settings.sourceMode)+'</select>')
  const meta='<span id="meta" class="meta"></span>'
- const output=phone?'':device('playbackDeviceId','Speakers',false)
- $('actions').innerHTML=tab?(phone?meta+(live?btn('share','qr-code','Share room','primary'):'')+src:src+meta+(live?stop:start)):live?(phone?meta:output+meta+stop):meta
+ const output=phone?'':selectField('playbackDeviceId','Speakers',device('playbackDeviceId','Speakers',false))
+ $('actions').innerHTML=meta+(phone?'':tab?(live?stop:start):live?stop:'')
  $('bottom').innerHTML=phone&&(live||client.connecting&&!tab||tab)?(tab&&!live?start:stop):''
  let left='',right=''
  if(tab){
-   left=(phone?'':'<h3>Audio controls</h3>')+(!live?field('roomName','Room name',settings.roomName):'')+
-    choice('qualityId','Audio quality',formats)+(settings.sourceMode!=='mic'?volumes('systemGain','System volume'):'')+
+   left=(phone?'':'<h3>Broadcast settings</h3>')+(!live?field('roomName','Room name',settings.roomName):'')+
+    '<div class="stack">'+src+choice('qualityId','Audio quality',formats)+'</div>'+(settings.sourceMode!=='mic'?volumes('systemGain','System volume'):'')+
     (settings.sourceMode!=='loopback'?volumes('micGain','Microphone gain'):'')+
     (live?toggle('masterMute','volume-x','Mute broadcast',host.masterMute):'')+
-    line('lock-keyhole','Room PIN',btn('security','chevron-right','Enabled','tool'))
+    line('lock-keyhole','Room PIN',btn('security','key-round','View PIN','call'),'security')
    right='<div class="row"><h3 id="count">Listeners</h3>'+btn('all','user-minus','Remove all')+'</div><div class="list" id="list"></div>'+
-      (live?line('globe','Anywhere',btn('tunnel','',tunnel.status==='connected'?'Disable':['starting','downloading','retrying'].includes(tunnel.status)?'Cancel':tunnel.status==='error'?'Retry':'Enable','call'))+
-        (!tunnel.status||['idle','error'].includes(tunnel.status)?choice('route','Anywhere provider',routes):'')+
+      (live?line('globe','Anywhere',btn('tunnel','',tunnel.status==='connected'?'Disable':['starting','downloading','retrying'].includes(tunnel.status)?'Cancel':tunnel.status==='error'?'Retry':'Enable','call'),'tunnel')+
+        (!tunnel.status||['idle','error'].includes(tunnel.status)?'<details class="provider" '+(tunnel.status==='error'?'open':'')+'><summary>Anywhere provider</summary>'+choice('route','Service',routes)+'</details>':'')+
         (tunnel.status==='error'?'<div class="detail">Try the other provider or share the local link.</div>':''):'')
  }else if(live){
-   left=(phone?'':'<h3>Playback</h3>')+volumes('volume','Volume')+(phone?controls():'')+
+   left=(phone?'':'<h3>Playback</h3>')+output+volumes('volume','Volume')+(phone?controls():'')+
     toggle('muted','volume-x','Mute playback',client.muted)+(!web||window.isSecureContext?toggle('mic','mic',client.micSending?'Microphone live':'Send microphone',client.micSending):'')
-   right=(phone?'':'<h3>Sync settings</h3>'+controls())+'<div class="detail" id="stats"></div>'
+   right=phone?'':'<h3>Sync settings</h3>'+controls()
  }else{
-   left=(web?'':field('url','Room address or Anywhere link',settings.url||''))+field('pin','Room PIN',entered,'password')+
-   (client.connecting?(phone?'':stop):'<div class="row">'+btn('join','headphones','Connect','primary')+(android?btn('scan','scan-line','Scan QR','call'):'')+'</div>')
+   left=(web?'':field('url','Room address or Anywhere link',settings.url||''))+'<div class="pin-row">'+field('pin','Room PIN',entered,'password')+
+   (client.connecting?(phone?'':stop):btn('join','headphones','Connect','primary'))+'</div>'+
+   (android?btn('scan','scan-line','Scan room QR code','call'):'')
    right=web?'':'<div class="row"><h3>Nearby rooms</h3>'+btn('rescan','refresh-cw','Refresh')+'</div><div class="list" id="list"></div>'
  }
  $('left').innerHTML=left;$('right').innerHTML=right
@@ -145,9 +181,9 @@ function paint(){
  }
  if(!activeSince&&host.running)activeSince=Date.now()
  if(!host.running)activeSince=0
- $('meta').textContent=tab?(host.running?((host.preset?.label||formats[settings.qualityId]).split('(')[0]+' · '+new Date(Date.now()-activeSince).toISOString().slice(11,19)):'PIN protected'):(live?[client.transport,client.codecLabel||formats[client.preset?.id]||client.preset?.id||'',client.rttMs+' ms ping'].join(' · '):client.errorMessage||'Use a Sound Sync 2 host')
+ $('meta').textContent=tab?(host.running?((host.preset?.label||formats[settings.qualityId]).split('(')[0]+' · '+new Date(Date.now()-activeSince).toISOString().slice(11,19)):'PIN protected'):(live?[client.transport,client.codecLabel||formats[client.preset?.id]||client.preset?.id,client.rttMs!=null?client.rttMs+' ms ping':''].filter(Boolean).join(' · '):client.errorMessage||(web?'Enter the PIN from your host.':'Select a nearby room or enter a link and PIN.'))
  if($('count'))$('count').textContent='Listeners · '+(host.clients||[]).length
- if($('stats'))$('stats').textContent='Target '+(client.effectiveMs||settings.targetBufferMs)+' ms · '+(client.packetsLost||0)+' lost · '+(client.packetsReceived||0)+' received'
+ $('stats').textContent=!tab&&live?'Buffer target '+Math.round(client.effectiveMs||settings.targetBufferMs)+' ms · '+(client.packetsLost||0)+' packets lost · '+(client.packetsReceived||0)+' received':''
  $('network').textContent=host.running?(tunnel.publicUrl?(tunnel.verified===false?'Anywhere · Link unverified':'Anywhere live'):(host.primaryIp||'LAN')):client.connected?'Encrypted audio':'Sound Sync '+release
  if($('all'))$('all').hidden=!host.clients?.length
  if(tab&&host.errorMessage&&$('meta'))$('meta').textContent=host.errorMessage
@@ -156,7 +192,7 @@ function paint(){
 function device(id,label,capture){
  const choices={default:'Default '+label}
  for(const d of (capture?devices.captureDevices:devices.renderDevices)||[])choices[d.id]=d.name
- return '<select aria-label="'+esc(label)+'" id="'+id+'">'+opts(choices,settings[id]||'default')+'</select>'
+ return '<select id="'+id+'"'+desc(id)+'>'+opts(choices,settings[id]||'default')+'</select>'
 }
 function dialog(title,html){
  $('dialog').innerHTML='<div class="row"><h3>'+title+'</h3>'+btn('closeDialog','x','')+'</div>'+html
@@ -165,13 +201,28 @@ function dialog(title,html){
 }
 function preferences(){
  settings.latency=presets[settings.targetBufferMs]?String(settings.targetBufferMs):'custom'
- dialog('Settings',choice('latency','Buffer preset',presets)+toggle('adaptive','activity','Adaptive buffering')+toggle('motion','waves','Animate waveform')+
- (!web?field('deviceName','Listener name',settings.deviceName)+toggle('direct','network','Direct internet audio')+'<div class="detail">For new sessions. Shares IP addresses with peers and STUN services when connecting to a supported Windows host.</div>'+toggle('approval','shield-check','Approve new listeners')+toggle('background','moon','Continue in background')+
- (android?toggle('voiceProcessing','mic','Echo and noise reduction'):'<div class="field"><span>System audio capture</span>'+device('renderDeviceId','speakers',false)+'</div><div class="field"><span>Microphone input</span>'+device('captureDeviceId','microphone',true)+'</div><div class="field"><span>Return audio output</span>'+device('hostPlayback','speakers',false)+'</div>'+toggle('playClientAudioOnPc','volume-2','Play listener microphones')+toggle('relayClientAudioToRoom','users','Relay microphones to room')+btn('refresh','refresh-cw','Refresh devices')+btn('firewall','shield','Allow private network access'))+
+ dialog('Settings',choice('latency','Buffer preset',presets)+toggle('adaptive','activity','Adaptive buffering')+
+ '<h4>Appearance</h4><div id="palette" class="row"></div>'+toggle('motion','waves','Animate waveform')+
+ (!web?'<h4>Room and privacy</h4>'+field('deviceName','Listener name',settings.deviceName)+toggle('direct','network','Direct internet audio')+toggle('approval','shield-check','Approve new listeners')+toggle('background','moon','Continue in background')+
+ '<h4>Audio devices</h4>'+(android?toggle('voiceProcessing','mic','Echo and noise reduction'):selectField('renderDeviceId','System audio capture',device('renderDeviceId','speakers',false))+selectField('captureDeviceId','Microphone input',device('captureDeviceId','microphone',true))+selectField('hostPlayback','Return audio output',device('hostPlayback','speakers',false))+toggle('playClientAudioOnPc','volume-2','Play listener microphones')+toggle('relayClientAudioToRoom','users','Relay microphones to room')+btn('refresh','refresh-cw','Refresh devices')+btn('firewall','shield','Allow private network access'))+
  btn('clear','eraser','Forget address and device permissions'):'')+'<div class="line detail">Sound Sync '+esc(release)+' · Iris<br>Buffer targets exclude hardware delay. '+(web?'Use browser playback only on a trusted network.':'Trust and block apply to the current host process.')+'</div>')
+ theme()
 }
-function security(){
- dialog('Room access',field('newPin','Room PIN · share separately',pin)+btn('generate','refresh-cw','Generate a new PIN')+toggle('approval','shield-check','Approve new listeners')+'<p class="detail">Changing the PIN disconnects listeners. Use at least 12 characters for Anywhere.</p>'+btn('applyPin','lock','Apply PIN','primary'))
+function security(enableAnywhere=false){
+ const min=enableAnywhere||(tunnel.status&&tunnel.status!=='idle')?12:8
+ dialog(enableAnywhere?'PIN for Anywhere':'Room access',
+  '<div class="pin-row">'+field('newPin','Room PIN',enableAnywhere?random(12):pin)+btn('generate','refresh-cw','New PIN','call')+'</div>'+
+  '<p class="help" id="pinHelp">'+(min===12?'Anywhere requires at least 12 characters.':'Use at least 8 characters on Wi-Fi or 12 for Anywhere.')+' Share the PIN separately.'+(host.running?' Changing it disconnects current listeners.':'')+'</p>'+
+  toggle('approval','shield-check','Approve new listeners')+btn('applyPin','lock',enableAnywhere?'Apply PIN and enable Anywhere':'Apply PIN','primary'))
+ $('newPin').minLength=min
+ $('newPin').setAttribute('aria-describedby','pinHelp')
+ $('applyPin').dataset.enableAnywhere=String(enableAnywhere)
+}
+async function enableTunnel(){
+ if(android)return bridge('tunnel',{route:settings.route})
+ const result=await api.tunnel.start(settings.route)
+ if(result?.error)return note(result.error)
+ if(result?.publicUrl&&host.running){update({tunnel:result});await share()}
 }
 async function share(local=false){
  const remote=!local&&tunnel.publicUrl
@@ -210,29 +261,27 @@ async function click(e){
  case 'stop':return command(tab?'stop':'disconnect')
  case 'share':return share()
  case 'security':security();break
- case 'generate':$('newPin').value=random();break
+ case 'generate':$('newPin').value=random($('newPin').minLength);$('newPin').setCustomValidity('');break
  case 'applyPin':{
    const p=$('newPin').value.trim()
-   if(p.length<(!tunnel.status||tunnel.status==='idle'?8:12)){ $('newPin').setCustomValidity('Use a longer PIN');$('newPin').reportValidity();return }
+   const min=tunnel.status&&tunnel.status!=='idle'?12:$('newPin').minLength
+   if(p.length<min){ $('newPin').setCustomValidity('Use at least '+min+' characters.');$('newPin').reportValidity();return }
+   const startAnywhere=b.dataset.enableAnywhere==='true'
    if(host.running)await command('host',{roomPin:p})
-   pin=p;$('dialog').close();note('Room PIN updated');break
+   pin=p;$('dialog').close()
+   if(startAnywhere&&host.running)return enableTunnel()
+   note('Room PIN updated');break
  }
  case 'join':
    entered=$('pin').value.trim()
-   if(entered.length<8)return note('Enter the host’s room PIN')
+   if(entered.length<8)return note('Enter the host’s PIN of at least 8 characters.')
    if(!web&&!settings.url?.trim())return note('Select a nearby room or enter its address')
    save();return command('join',{...settings,pin:entered})
  case 'scan':case 'rescan':return command(b.id)
  case 'tunnel':
    if(['starting','downloading','retrying','connected'].includes(tunnel.status))return android?bridge('tunnelStop'):api.tunnel.stop()
-   if(pin.length<12)return security()
-   if(android)return bridge('tunnel',{route:settings.route})
-   {
-     const result=await api.tunnel.start(settings.route)
-     if(result?.error)return note(result.error)
-     if(result?.publicUrl&&host.running){update({tunnel:result});await share()}
-   }
-   break
+   if(pin.length<12)return security(true)
+   return enableTunnel()
  case 'clear':settings.url='';entered='';save();await command('manage',{op:'clear'});prev='';paint();$('dialog').close();note('History and permissions cleared');break
  case 'all':return command('manage',{op:'all'})
  case 'refresh':devices=await api.audio.listDevices();preferences();break

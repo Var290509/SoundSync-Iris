@@ -73,6 +73,46 @@ async function check(){
   fs.writeFileSync('work/'+mode+'.png',shot.toPNG())
   console.log(mode,await run("[document.querySelector('#status').innerText,document.documentElement.scrollWidth,innerWidth,document.querySelectorAll('svg').length]"))
   console.log(mode, await run("document.body.innerText.slice(0,500)"))
+  if(mode!=='browser'){
+    const snap=async name=>{
+      w.webContents.invalidate();await sleep(220)
+      assert(await run("document.documentElement.scrollWidth<=innerWidth"),name+' overflow')
+      fs.writeFileSync('work/'+name+'.png',(await w.webContents.capturePage()).toPNG())
+    }
+    await run("document.querySelector('#hostTab').click();document.querySelector('#security').click()")
+    assert(await run("document.querySelector('#newPin').value.length===8"))
+    await run("document.querySelector('#generate').click()")
+    assert(await run("document.querySelector('#newPin').value.length===8"))
+    await run("document.querySelector('#closeDialog').click();window.irisUpdate({host:{running:true,roomName:'Studio PC',clients:[]},tunnel:{status:'idle'}})")
+    if(mode==='android'){
+      await snap('android-broadcast')
+      assert(await run("document.querySelector('#stop').getBoundingClientRect().bottom<=innerHeight"),'Stop broadcast off screen')
+    }
+    await run("document.querySelector('#tunnel').click()")
+    assert(await run("document.querySelector('#newPin').value.length===12 && document.querySelector('#newPin').minLength===12"))
+    const fit=await run(`(()=>{
+      const field=document.querySelector('#newPin'),css=getComputedStyle(field)
+      const ctx=document.createElement('canvas').getContext('2d')
+      ctx.font=css.font;ctx.letterSpacing=css.letterSpacing
+      return [ctx.measureText(field.value).width,field.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight),field.scrollWidth,field.clientWidth]
+    })()`)
+    console.log('PIN text and usable width',mode,fit)
+    assert(fit[0]<=fit[1],'PIN clipped')
+    await run("document.querySelector('#newPin').value='SHORTPIN';document.querySelector('#applyPin').click()")
+    assert(await run("document.querySelector('#dialog').open && !document.querySelector('#newPin').validity.valid"))
+    await run("document.querySelector('#generate').click()")
+    assert(await run("document.querySelector('#newPin').validity.valid && document.querySelector('#newPin').value.length===12"))
+    await run("document.querySelector('#closeDialog').click();window.irisUpdate({host:{running:false,clients:[]},client:{connected:false}});document.querySelector('#joinTab').click()")
+    await snap(mode+'-join')
+    await run("window.irisUpdate({client:{connected:true,roomName:'Studio PC',transport:'LAN UDP',rttMs:5,codecLabel:'PCM 48 kHz'},meter:{peak:.27}})")
+    assert(await run("['targetBufferMs','syncOffsetMs','volume','muted','mic'].every(id=>{const el=document.getElementById(id), help=document.getElementById(el.getAttribute('aria-describedby'));return help.textContent.length>10&&help.getBoundingClientRect().top>=el.getBoundingClientRect().bottom})"))
+    if(mode==='windows')await snap('windows-listen')
+    await run("document.querySelector('#theme').click();document.querySelector('#prefs').click()")
+    assert(await run("document.querySelectorAll('#palette button').length===4 && !!document.getElementById('help-adaptive')"))
+    await snap(mode+'-preferences')
+    await run("document.querySelector('#closeDialog').click();document.querySelector('#theme').click();document.querySelector('#hostTab').click()")
+    console.log('PASS local and Anywhere PIN lengths, slider explanations, settings and layouts',mode)
+  }
   if(packaged){
     await run("window.irisUpdate({host:{running:true,roomName:'Studio PC',primaryIp:'192.168.1.2',clients:[]},tunnel:{status:'connected',publicUrl:'https://example.trycloudflare.com',verified:false}});document.querySelector('#share').click()")
     await sleep(350)
@@ -91,4 +131,4 @@ async function check(){
  console.log('UI errors',errors);assert(!errors.length)
 }
 app.whenReady().then(check).then(()=>app.exit(0)).catch(e=>{console.error(e,errors);app.exit(1)})
-setTimeout(()=>app.exit(2),20000)
+setTimeout(()=>app.exit(2),120000)
